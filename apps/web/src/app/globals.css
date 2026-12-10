@@ -1,0 +1,26 @@
+@import 'leaflet/dist/leaflet.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-primary: #f8fafc;
+  --text-primary: #0f172a;
+}
+
+.dark {
+  --bg-primary: #090d16;
+  --text-primary: #f8fafc;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+/* Custom Leaflet marker reset */
+.ridewise-map-pin {
+  background: transparent;
+  border: none;
+}

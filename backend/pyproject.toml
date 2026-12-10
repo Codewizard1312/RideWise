@@ -1,0 +1,13 @@
+[project]
+name = "ridewise-backend"
+version = "0.1.0"
+description = "RideWise FastAPI backend for multi-provider ride fare comparison"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

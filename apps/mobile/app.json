@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "RideWise",
+    "slug": "ridewise",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "ridewise",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#4C1D95"
+    },
+    "android": {
+      "package": "com.ridewise.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#4C1D95"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "ridewise"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "RideWise uses your location to detect your pickup point in Delhi NCR."
+        }
+      ]
+    ]
+  }
+}

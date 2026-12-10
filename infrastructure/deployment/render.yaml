@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: ridewise-backend
+    runtime: docker
+    dockerfilePath: ./infrastructure/docker/backend.Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: GOOGLE_MAPS_SERVER_API_KEY
+        sync: false
+      - key: ENABLE_DEMO_QUOTES
+        value: "false"
+      - key: UBER_INTEGRATION_MODE
+        value: LINK_ONLY
+      - key: OLA_INTEGRATION_MODE
+        value: LINK_ONLY
+      - key: RAPIDO_INTEGRATION_MODE
+        value: LINK_ONLY

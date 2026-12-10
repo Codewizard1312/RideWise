@@ -1,0 +1,33 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
+
+export default function RootLayout() {
+  const [queryClient] = useState(() => new QueryClient());
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: '#4C1D95' },
+          headerTintColor: '#FFFFFF',
+          headerTitleStyle: { fontWeight: '700' },
+        }}
+      >
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ title: 'Sign In' }} />
+        <Stack.Screen name="register" options={{ title: 'Create Account' }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="location-picker" options={{ title: 'Select Location' }} />
+        <Stack.Screen name="map" options={{ title: 'Delhi NCR Route Map' }} />
+        <Stack.Screen name="compare/[searchId]" options={{ title: 'Fare Comparison' }} />
+        <Stack.Screen name="ride-details" options={{ title: 'Ride Details' }} />
+        <Stack.Screen name="booking-redirect" options={{ title: 'Open Provider App' }} />
+        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+      </Stack>
+    </QueryClientProvider>
+  );
+}

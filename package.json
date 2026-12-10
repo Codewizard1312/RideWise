@@ -1,0 +1,25 @@
+{
+  "name": "ridewise-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RideWise — Multi-platform ride price comparison platform for India (Delhi NCR)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace=@ridewise/web run dev",
+    "dev:mobile": "npm --workspace=@ridewise/mobile run start",
+    "build:packages": "npm --workspace=@ridewise/shared-types run build && npm --workspace=@ridewise/shared-validation run build && npm --workspace=@ridewise/api-client run build",
+    "build:web": "npm --workspace=@ridewise/web run build",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test:packages": "npm --workspace=@ridewise/shared-types run test --if-present && npm --workspace=@ridewise/shared-validation run test --if-present && npm --workspace=@ridewise/api-client run test --if-present",
+    "test:web": "npm --workspace=@ridewise/web run test --if-present",
+    "test:backend": "python -m pytest backend/tests"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
