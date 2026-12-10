@@ -1,5 +1,6 @@
 """Application settings loaded from environment variables."""
 
+import os
 from functools import lru_cache
 from typing import Literal
 
@@ -8,6 +9,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 IntegrationMode = Literal["LIVE_API", "LINK_ONLY", "MOCK", "UNAVAILABLE"]
+
+
+def _default_database_url() -> str:
+    if os.getenv("VERCEL"):
+        return "sqlite:////tmp/ridewise_local.db"
+    return "sqlite:///./ridewise_local.db"
 
 
 class Settings(BaseSettings):
@@ -36,7 +43,7 @@ class Settings(BaseSettings):
     rate_limit_guest_per_min: int = Field(default=20, ge=1)
     rate_limit_user_per_min: int = Field(default=60, ge=1)
 
-    database_url: str = "sqlite:///./ridewise_local.db"
+    database_url: str = Field(default_factory=_default_database_url)
     redis_url: str = ""
     supabase_url: str = ""
     supabase_anon_key: str = ""

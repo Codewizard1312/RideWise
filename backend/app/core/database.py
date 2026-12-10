@@ -67,6 +67,7 @@ class DatabaseManager:
         self.async_session_factory: async_sessionmaker[AsyncSession] | None = None
         self.sync_engine = None
         self.sync_session_factory: sessionmaker[Session] | None = None
+        self._schema_ready = False
 
         if self.is_async_pg:
             self.async_engine = create_async_engine(
@@ -101,6 +102,7 @@ class DatabaseManager:
                 await conn.run_sync(Base.metadata.create_all)
         elif self.sync_engine is not None:
             await asyncio.to_thread(Base.metadata.create_all, self.sync_engine)
+        self._schema_ready = True
 
     async def check_connection(self) -> bool:
         """Return True if database connection is healthy."""
@@ -165,5 +167,7 @@ def reset_db_manager(database_url: str | None = None) -> DatabaseManager:
 async def get_db_session() -> AsyncGenerator[AsyncSession | AsyncSyncSessionAdapter, None]:
     """FastAPI dependency yielding a DB session."""
     manager = get_db_manager()
+    if not manager.is_async_pg and not manager._schema_ready:
+        await manager.create_schema()
     async for session in manager.session():
         yield session
