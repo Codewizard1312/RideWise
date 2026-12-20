@@ -17,6 +17,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    Uuid,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -34,7 +35,7 @@ def new_uuid() -> str:
 class UserProfileModel(Base):
     __tablename__ = "user_profiles"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=new_uuid)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
     full_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     phone_number: Mapped[str | None] = mapped_column(String(24), nullable=True)
@@ -52,9 +53,9 @@ class UserProfileModel(Base):
 class SavedLocationModel(Base):
     __tablename__ = "saved_locations"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("user_profiles.id", ondelete="CASCADE"), nullable=False, index=True
+        Uuid(as_uuid=False), ForeignKey("user_profiles.id", ondelete="CASCADE"), nullable=False, index=True
     )
     label: Mapped[str] = mapped_column(String(80), nullable=False)
     tag: Mapped[str] = mapped_column(String(20), nullable=False, default="other")
@@ -73,7 +74,7 @@ class UserPreferenceModel(Base):
     __tablename__ = "user_preferences"
 
     user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("user_profiles.id", ondelete="CASCADE"), primary_key=True
+        Uuid(as_uuid=False), ForeignKey("user_profiles.id", ondelete="CASCADE"), primary_key=True
     )
     theme: Mapped[str] = mapped_column(String(16), nullable=False, default="system")
     preferred_categories: Mapped[list[str]] = mapped_column(
@@ -81,7 +82,7 @@ class UserPreferenceModel(Base):
     )
     show_demo_quotes: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     default_pickup_location_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("saved_locations.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=False), ForeignKey("saved_locations.id", ondelete="SET NULL"), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
@@ -92,7 +93,7 @@ class UserPreferenceModel(Base):
 class ProviderConfigurationModel(Base):
     __tablename__ = "provider_configurations"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=new_uuid)
     provider_id: Mapped[str] = mapped_column(String(24), unique=True, nullable=False)
     display_name: Mapped[str] = mapped_column(String(60), nullable=False)
     integration_status: Mapped[str] = mapped_column(String(24), nullable=False, default="LINK_ONLY")
@@ -112,9 +113,9 @@ class ProviderConfigurationModel(Base):
 class RideSearchModel(Base):
     __tablename__ = "ride_searches"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=new_uuid)
     user_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("user_profiles.id", ondelete="SET NULL"), nullable=True, index=True
+        Uuid(as_uuid=False), ForeignKey("user_profiles.id", ondelete="SET NULL"), nullable=True, index=True
     )
     is_guest: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     city: Mapped[str] = mapped_column(String(80), nullable=False, default="Delhi NCR")
@@ -145,9 +146,9 @@ class FareComparisonModel(Base):
     __tablename__ = "fare_comparisons"
     __table_args__ = (UniqueConstraint("search_id", "category", name="uq_fare_comparison_search_cat"),)
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=new_uuid)
     search_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("ride_searches.id", ondelete="CASCADE"), nullable=False, index=True
+        Uuid(as_uuid=False), ForeignKey("ride_searches.id", ondelete="CASCADE"), nullable=False, index=True
     )
     category: Mapped[str] = mapped_column(String(20), nullable=False)
     cheapest_provider: Mapped[str | None] = mapped_column(String(24), nullable=True)
@@ -167,12 +168,12 @@ class FareComparisonModel(Base):
 class ProviderQuoteModel(Base):
     __tablename__ = "provider_quotes"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=new_uuid)
     search_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("ride_searches.id", ondelete="CASCADE"), nullable=False, index=True
+        Uuid(as_uuid=False), ForeignKey("ride_searches.id", ondelete="CASCADE"), nullable=False, index=True
     )
     comparison_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("fare_comparisons.id", ondelete="CASCADE"), nullable=True
+        Uuid(as_uuid=False), ForeignKey("fare_comparisons.id", ondelete="CASCADE"), nullable=True
     )
     quote_id: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     provider_id: Mapped[str] = mapped_column(String(24), nullable=False)
@@ -201,12 +202,12 @@ class ProviderQuoteModel(Base):
 class BookingRedirectModel(Base):
     __tablename__ = "booking_redirects"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=new_uuid)
     search_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("ride_searches.id", ondelete="CASCADE"), nullable=False, index=True
+        Uuid(as_uuid=False), ForeignKey("ride_searches.id", ondelete="CASCADE"), nullable=False, index=True
     )
     user_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("user_profiles.id", ondelete="SET NULL"), nullable=True, index=True
+        Uuid(as_uuid=False), ForeignKey("user_profiles.id", ondelete="SET NULL"), nullable=True, index=True
     )
     quote_id: Mapped[str] = mapped_column(String(128), nullable=False)
     provider_id: Mapped[str] = mapped_column(String(24), nullable=False)
@@ -226,9 +227,9 @@ class BookingRedirectModel(Base):
 class AdminAuditLogModel(Base):
     __tablename__ = "admin_audit_logs"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=new_uuid)
     actor_user_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("user_profiles.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=False), ForeignKey("user_profiles.id", ondelete="SET NULL"), nullable=True
     )
     action: Mapped[str] = mapped_column(String(120), nullable=False)
     target_resource: Mapped[str] = mapped_column(String(160), nullable=False)

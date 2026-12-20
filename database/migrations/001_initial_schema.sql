@@ -16,12 +16,15 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- Helper trigger function to maintain updated_at timestamps
 CREATE OR REPLACE FUNCTION public.set_updated_at()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
 BEGIN
   NEW.updated_at = NOW();
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 -- 1. user_profiles
 CREATE TABLE IF NOT EXISTS public.user_profiles (
@@ -33,6 +36,7 @@ CREATE TABLE IF NOT EXISTS public.user_profiles (
   role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
   default_city TEXT NOT NULL DEFAULT 'Delhi NCR',
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  password_hash TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -171,7 +175,7 @@ CREATE TABLE IF NOT EXISTS public.provider_quotes (
   provider_ride_type TEXT NOT NULL,
   estimated_fare_min NUMERIC(10, 2) NOT NULL CHECK (estimated_fare_min >= 0),
   estimated_fare_max NUMERIC(10, 2) NOT NULL CHECK (estimated_fare_max >= estimated_fare_min),
-  currency CHAR(3) NOT NULL DEFAULT 'INR',
+  currency VARCHAR(3) NOT NULL DEFAULT 'INR',
   is_demo BOOLEAN NOT NULL DEFAULT FALSE,
   quote_source TEXT NOT NULL CHECK (quote_source IN ('LIVE_API', 'DEMO', 'LINK_ONLY')),
   integration_status TEXT NOT NULL CHECK (integration_status IN ('LIVE_API', 'LINK_ONLY', 'UNAVAILABLE', 'MOCK')),

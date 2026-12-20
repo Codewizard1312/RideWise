@@ -70,11 +70,15 @@ class DatabaseManager:
         self._schema_ready = False
 
         if self.is_async_pg:
+            pg_connect_args: dict[str, Any] = {}
+            if "pooler.supabase.com" in database_url or ":6543/" in database_url:
+                pg_connect_args["statement_cache_size"] = 0
             self.async_engine = create_async_engine(
                 database_url,
                 pool_pre_ping=True,
-                pool_size=10,
-                max_overflow=20,
+                pool_size=5,
+                max_overflow=10,
+                connect_args=pg_connect_args,
             )
             self.async_session_factory = async_sessionmaker(
                 self.async_engine,

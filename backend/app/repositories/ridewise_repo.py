@@ -224,6 +224,10 @@ class RideWiseRepository:
         return self._saved_location_to_schema(row)
 
     async def delete_saved_location(self, user_id: str, location_id: str) -> bool:
+        try:
+            uuid.UUID(location_id)
+        except ValueError:
+            return False
         result = await self.session.execute(
             select(SavedLocationModel).where(
                 SavedLocationModel.id == location_id,
@@ -321,6 +325,10 @@ class RideWiseRepository:
         requester_user_id: str | None = None,
         requester_role: str = "user",
     ) -> RideComparisonResponseSchema | None:
+        try:
+            uuid.UUID(search_id)
+        except ValueError:
+            return None
         search = await self.session.get(RideSearchModel, search_id)
         if search is None:
             return None
