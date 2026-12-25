@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  BOOKING_MODES,
   PROVIDER_IDS,
   RIDE_CATEGORIES,
   THEME_MODES,
@@ -63,15 +64,62 @@ export const rideComparisonRequestSchema = z
     },
   );
 
-export const bookingRedirectRequestSchema = z.object({
-  searchId: z.string().uuid('Invalid search ID'),
-  quoteId: z.string().trim().min(1).max(128),
-  provider: providerIdSchema,
-  category: rideCategorySchema,
-  pickup: locationPointSchema,
-  destination: locationPointSchema,
-  platform: z.enum(['web', 'pwa', 'android']),
+export const journeyContextSchema = z.object({
+  journeyId: z.string().trim().min(1).max(128),
+  pickupName: z.string().trim().min(1).max(120),
+  pickupFullAddress: z.string().trim().min(1).max(300),
+  pickupLatitude: z.number().finite().min(-90).max(90),
+  pickupLongitude: z.number().finite().min(-180).max(180),
+  pickupPlaceId: z.string().trim().max(256).nullable().optional(),
+  destinationName: z.string().trim().min(1).max(120),
+  destinationFullAddress: z.string().trim().min(1).max(300),
+  destinationLatitude: z.number().finite().min(-90).max(90),
+  destinationLongitude: z.number().finite().min(-180).max(180),
+  destinationPlaceId: z.string().trim().max(256).nullable().optional(),
+  distanceKm: z.number().finite().nonnegative(),
+  durationMinutes: z.number().finite().nonnegative(),
+  selectedProvider: providerIdSchema.nullable().optional(),
+  selectedVehicleCategory: rideCategorySchema.nullable().optional(),
+  providerProductId: z.string().trim().max(128).nullable().optional(),
+  quoteId: z.string().trim().max(128).nullable().optional(),
+  quoteExpiry: z.string().nullable().optional(),
+  createdAt: z.string(),
 });
+
+export const bookingRedirectRequestSchema = z
+  .object({
+    journeyId: z.string().trim().min(1).max(128).optional(),
+    searchId: z.string().uuid('Invalid search ID').optional(),
+    quoteId: z.string().trim().min(1).max(128).optional(),
+    provider: providerIdSchema,
+    bookingMode: z.enum(BOOKING_MODES).optional().default('view_all'),
+    vehicleCategory: rideCategorySchema.optional(),
+    category: rideCategorySchema.optional(),
+    productId: z.string().trim().max(128).nullable().optional(),
+    pickup: locationPointSchema,
+    destination: locationPointSchema,
+    distanceKm: z.number().finite().nonnegative().optional(),
+    durationMinutes: z.number().finite().nonnegative().optional(),
+    platform: z.enum(['web', 'pwa', 'android']),
+  })
+  .refine(
+    (data) => Boolean(data.journeyId || data.searchId),
+    {
+      message: 'Either journeyId or searchId is required.',
+      path: ['journeyId'],
+    },
+  )
+  .refine(
+    (data) =>
+      !areCoordinatesTooClose(
+        data.pickup.coordinates,
+        data.destination.coordinates,
+      ),
+    {
+      message: 'Pickup and destination must be different locations.',
+      path: ['destination'],
+    },
+  );
 
 export const savedLocationCreateSchema = z.object({
   label: z.string().trim().min(1, 'Label is required').max(60),

@@ -6,10 +6,64 @@ interface ProviderLogoProps {
   showName?: boolean;
 }
 
-const SIZE_CLASSES = {
-  sm: 'h-8 w-8 rounded-xl',
-  md: 'h-10 w-10 rounded-xl',
-  lg: 'h-12 w-12 rounded-2xl',
+const PROVIDER_ASSETS: Record<
+  ProviderId,
+  {
+    src: string;
+    name: string;
+    subtitle: string;
+    alt: string;
+    boxClass: string;
+    imgClass: string;
+    containerWidthClass: Record<'sm' | 'md' | 'lg', string>;
+  }
+> = {
+  uber: {
+    src: '/assets/providers/uber.svg',
+    name: 'Uber',
+    subtitle: 'Uber India',
+    alt: 'Uber official logo',
+    // Crisp high-contrast black pill in light mode (inverted white wordmark) & subtle light/dark framing
+    boxClass: 'bg-white ring-1 ring-slate-200 shadow-sm dark:bg-white dark:ring-white/20',
+    imgClass: 'h-full w-auto object-contain',
+    containerWidthClass: {
+      sm: 'h-8 px-2.5 rounded-xl',
+      md: 'h-10 px-3 rounded-xl',
+      lg: 'h-12 px-3.5 rounded-2xl',
+    },
+  },
+  ola: {
+    src: '/assets/providers/ola.svg',
+    name: 'Ola',
+    subtitle: 'Ola Cabs',
+    alt: 'Ola official logo',
+    boxClass: 'bg-white ring-1 ring-slate-200 shadow-sm dark:bg-white dark:ring-white/20',
+    imgClass: 'h-full w-auto object-contain',
+    containerWidthClass: {
+      sm: 'h-8 px-2.5 rounded-xl',
+      md: 'h-10 px-3 rounded-xl',
+      lg: 'h-12 px-3.5 rounded-2xl',
+    },
+  },
+  rapido: {
+    src: '/assets/providers/rapido.svg',
+    name: 'Rapido',
+    subtitle: 'Rapido Mobility',
+    alt: 'Rapido official logo',
+    boxClass: 'bg-[#F8CB19]/15 ring-1 ring-[#F8CB19]/50 shadow-sm dark:bg-transparent dark:ring-transparent',
+    imgClass: 'h-full w-auto object-contain',
+    containerWidthClass: {
+      sm: 'h-8 px-1 rounded-xl',
+      md: 'h-10 px-1 rounded-xl',
+      lg: 'h-12 px-1.5 rounded-2xl',
+    },
+  },
+};
+
+const IMG_HEIGHT_CLASS: Record<'sm' | 'md' | 'lg', string> = {
+  sm: 'h-4',
+  md: 'h-5',
+  lg: 'h-6',
 };
 
 export function ProviderLogo({
@@ -17,86 +71,31 @@ export function ProviderLogo({
   size = 'md',
   showName = true,
 }: ProviderLogoProps) {
-  const dim = SIZE_CLASSES[size];
+  const asset = PROVIDER_ASSETS[provider];
+  const frameSize = asset.containerWidthClass[size];
+  const imgHeight = provider === 'rapido' ? (size === 'sm' ? 'h-7' : size === 'md' ? 'h-8' : 'h-10') : IMG_HEIGHT_CLASS[size];
 
   return (
     <div className="inline-flex items-center gap-2.5">
-      {provider === 'uber' && (
-        <span
-          aria-hidden="true"
-          className={`${dim} relative inline-flex shrink-0 items-center justify-center bg-neutral-950 text-white shadow-md ring-1 ring-white/15`}
-        >
-          <svg viewBox="0 0 40 40" className="h-6 w-6">
-            <rect
-              x="3"
-              y="3"
-              width="34"
-              height="34"
-              rx="8"
-              fill="none"
-              stroke="rgba(255,255,255,0.16)"
-              strokeWidth="1.5"
-            />
-            <text
-              x="20"
-              y="24"
-              textAnchor="middle"
-              fill="#FFFFFF"
-              fontSize="11"
-              fontWeight="800"
-              fontFamily="Inter, system-ui, sans-serif"
-              letterSpacing="-0.4"
-            >
-              Uber
-            </text>
-          </svg>
-        </span>
-      )}
-
-      {provider === 'ola' && (
-        <span
-          aria-hidden="true"
-          className={`${dim} relative inline-flex shrink-0 items-center justify-center bg-slate-900 shadow-md ring-1 ring-lime-400/30`}
-        >
-          <svg viewBox="0 0 40 40" className="h-7 w-7">
-            <circle cx="20" cy="20" r="12" fill="#A3E635" />
-            <circle cx="20" cy="20" r="6" fill="#0F172A" />
-            <circle cx="20" cy="20" r="2.2" fill="#A3E635" />
-          </svg>
-        </span>
-      )}
-
-      {provider === 'rapido' && (
-        <span
-          aria-hidden="true"
-          className={`${dim} relative inline-flex shrink-0 items-center justify-center bg-amber-400 text-neutral-950 shadow-md ring-1 ring-amber-500/40`}
-        >
-          <svg viewBox="0 0 40 40" className="h-7 w-7">
-            <path
-              d="M9 24c2.5-6.5 8-10.5 14.5-10.5 3.6 0 6.5 1.8 7.5 4.8l-5.2 1.2c-.6-1.3-1.8-2-3.4-2-3.4 0-6.1 2.2-7.3 5.5H27l-1.3 3.5H8.5L9 24Z"
-              fill="#111827"
-            />
-            <circle cx="14.5" cy="28" r="2.5" fill="#111827" />
-            <circle cx="25.5" cy="28" r="2.5" fill="#111827" />
-          </svg>
-        </span>
-      )}
+      <span
+        className={`${frameSize} inline-flex shrink-0 items-center justify-center ${asset.boxClass}`}
+      >
+        <img
+          src={asset.src}
+          alt={asset.alt}
+          className={`${imgHeight} w-auto max-w-none select-none object-contain`}
+          loading="eager"
+          decoding="async"
+        />
+      </span>
 
       {showName && (
         <div className="flex flex-col leading-tight">
           <span className="text-sm font-bold text-slate-900 dark:text-white">
-            {provider === 'uber'
-              ? 'Uber'
-              : provider === 'ola'
-                ? 'Ola'
-                : 'Rapido'}
+            {asset.name}
           </span>
           <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-            {provider === 'uber'
-              ? 'Uber India'
-              : provider === 'ola'
-                ? 'Ola Cabs'
-                : 'Rapido Mobility'}
+            {asset.subtitle}
           </span>
         </div>
       )}

@@ -37,3 +37,26 @@ export const BOOKING_REDIRECT_STATUSES = [
 ] as const;
 
 export type BookingRedirectStatus = (typeof BOOKING_REDIRECT_STATUSES)[number];
+
+export const CAPABILITY_INTEGRATION_STATUSES = [
+  'FULL_JOURNEY_TRANSFER',
+  'PARTIAL_JOURNEY_TRANSFER',
+  'LINK_ONLY',
+  'PARTNER_APPROVAL_REQUIRED',
+  'UNAVAILABLE',
+] as const;
+
+export type CapabilityIntegrationStatus =
+  (typeof CAPABILITY_INTEGRATION_STATUSES)[number];
+
+export const BOOKING_MODES = ['view_all', 'selected_vehicle'] as const;
+
+export type BookingMode = (typeof BOOKING_MODES)[number];
+
+export const QUOTE_VALIDATION_STATUSES = [
+  'VALID',
+  'EXPIRED',
+  'NOT_APPLICABLE',
+] as const;
+
+export type QuoteValidationStatus = (typeof QUOTE_VALIDATION_STATUSES)[number];

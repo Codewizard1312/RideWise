@@ -6,10 +6,15 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
 
-from app.api.v1.deps import get_provider_registry
+from app.api.v1.deps import get_capability_registry, get_provider_registry
+from app.providers.capabilities import ProviderCapabilityRegistry
 from app.providers.common import BaseConfigurableProviderAdapter
 from app.providers.registry import ProviderRegistry
-from app.schemas.api import ProviderInfoSchema, ProviderStatusSummarySchema
+from app.schemas.api import (
+    ProviderCapabilitySchema,
+    ProviderInfoSchema,
+    ProviderStatusSummarySchema,
+)
 from app.schemas.common import IntegrationStatus
 
 router = APIRouter(prefix="/providers", tags=["providers"])
@@ -76,3 +81,34 @@ async def get_providers_status(
             )
         )
     return {"providers": summaries}
+
+
+@router.get(
+    "/capabilities",
+    response_model=dict[str, list[ProviderCapabilitySchema]],
+    summary="Get truthful journey-transfer & booking capability matrix for each provider",
+)
+async def get_provider_capabilities(
+    cap_registry: ProviderCapabilityRegistry = Depends(get_capability_registry),
+) -> dict[str, list[ProviderCapabilitySchema]]:
+    items = [
+        ProviderCapabilitySchema(
+            providerName=cap.provider_name,
+            displayName=cap.display_name,
+            supportsLiveFares=cap.supports_live_fares,
+            supportsPickupPrefill=cap.supports_pickup_prefill,
+            supportsDestinationPrefill=cap.supports_destination_prefill,
+            supportsVehicleSelection=cap.supports_vehicle_selection,
+            supportsAllVehicleView=cap.supports_all_vehicle_view,
+            supportsNativeApp=cap.supports_native_app,
+            supportsWebBooking=cap.supports_web_booking,
+            requiresPartnerApproval=cap.requires_partner_approval,
+            integrationStatus=cap.integration_status.value,
+            lastVerifiedAt=cap.last_verified_at,
+            documentationReference=cap.documentation_reference,
+            limitations=cap.limitations,
+            supportedCategories=cap.supported_categories,
+        )
+        for cap in cap_registry.all()
+    ]
+    return {"providers": items}

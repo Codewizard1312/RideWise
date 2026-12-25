@@ -75,6 +75,31 @@ class OlaAdapter(BaseConfigurableProviderAdapter):
         destination: LocationPoint,
         category: RideCategory,
     ) -> ProviderBookingLinks:
+        if self._app_token.strip():
+            from urllib.parse import urlencode
+
+            cat_value = "prime" if category == RideCategory.SEDAN else "prime_suv" if category == RideCategory.SUV else category.value
+            qs = urlencode(
+                {
+                    "lat": f"{pickup.coordinates.latitude:.6f}",
+                    "lng": f"{pickup.coordinates.longitude:.6f}",
+                    "drop_lat": f"{destination.coordinates.latitude:.6f}",
+                    "drop_lng": f"{destination.coordinates.longitude:.6f}",
+                    "address": pickup.address,
+                    "drop_address": destination.address,
+                    "category": cat_value,
+                    "landing_page": "bk",
+                    "utm_source": self._app_token.strip(),
+                }
+            )
+            return ProviderBookingLinks(
+                app_deep_link=f"olacabs://app/launch?{qs}",
+                web_booking_url=f"https://book.olacabs.com/?{qs}",
+                android_package_name=self.android_package_name,
+                play_store_url=self.play_store_url,
+                passes_pickup_and_destination=True,
+            )
+
         return ProviderBookingLinks(
             app_deep_link="olacabs://app/launch",
             web_booking_url=self.official_website,

@@ -73,6 +73,26 @@ class CategoryComparisonGroupSchema(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class ProviderCapabilitySchema(BaseModel):
+    provider_name: ProviderId = Field(..., alias="providerName")
+    display_name: str = Field(..., alias="displayName")
+    supports_live_fares: bool = Field(..., alias="supportsLiveFares")
+    supports_pickup_prefill: bool = Field(..., alias="supportsPickupPrefill")
+    supports_destination_prefill: bool = Field(..., alias="supportsDestinationPrefill")
+    supports_vehicle_selection: bool = Field(..., alias="supportsVehicleSelection")
+    supports_all_vehicle_view: bool = Field(..., alias="supportsAllVehicleView")
+    supports_native_app: bool = Field(..., alias="supportsNativeApp")
+    supports_web_booking: bool = Field(..., alias="supportsWebBooking")
+    requires_partner_approval: bool = Field(..., alias="requiresPartnerApproval")
+    integration_status: str = Field(..., alias="integrationStatus")
+    last_verified_at: datetime = Field(..., alias="lastVerifiedAt")
+    documentation_reference: str = Field(..., alias="documentationReference")
+    limitations: str | None = None
+    supported_categories: list[RideCategory] = Field(..., alias="supportedCategories")
+
+    model_config = {"populate_by_name": True}
+
+
 class ProviderInfoSchema(BaseModel):
     provider: ProviderId
     display_name: str = Field(..., alias="displayName")
@@ -154,26 +174,54 @@ class BookingFallbackLinksSchema(BaseModel):
 
 
 class BookingRedirectRequestSchema(BaseModel):
-    search_id: str = Field(..., alias="searchId")
-    quote_id: str = Field(..., min_length=1, max_length=128, alias="quoteId")
+    journey_id: str | None = Field(default=None, min_length=1, max_length=128, alias="journeyId")
+    search_id: str | None = Field(default=None, alias="searchId")
+    quote_id: str | None = Field(default=None, min_length=1, max_length=128, alias="quoteId")
     provider: ProviderId
-    category: RideCategory
+    booking_mode: Literal["view_all", "selected_vehicle"] = Field(default="view_all", alias="bookingMode")
+    vehicle_category: RideCategory | None = Field(default=None, alias="vehicleCategory")
+    category: RideCategory | None = None
+    product_id: str | None = Field(default=None, max_length=128, alias="productId")
     pickup: LocationPoint
     destination: LocationPoint
+    distance_km: float | None = Field(default=None, ge=0, alias="distanceKm")
+    duration_minutes: float | None = Field(default=None, ge=0, alias="durationMinutes")
     platform: Literal["web", "pwa", "android"]
 
     model_config = {"populate_by_name": True}
 
+    @model_validator(mode="after")
+    def validate_identifiers_and_route(self) -> "BookingRedirectRequestSchema":
+        if not (self.journey_id or self.search_id):
+            raise ValueError("Either journeyId or searchId must be provided.")
+        lat_diff = abs(self.pickup.coordinates.latitude - self.destination.coordinates.latitude)
+        lng_diff = abs(self.pickup.coordinates.longitude - self.destination.coordinates.longitude)
+        if lat_diff < 0.0002 and lng_diff < 0.0002:
+            raise ValueError("Pickup and destination must be different locations.")
+        return self
+
 
 class BookingRedirectResponseSchema(BaseModel):
     redirect_id: str = Field(..., alias="redirectId")
+    journey_id: str | None = Field(default=None, alias="journeyId")
     status: Literal["GENERATED", "EXPIRED_QUOTE", "UNSUPPORTED_LINK", "FAILED"]
     provider: ProviderId
     provider_display_name: str = Field(..., alias="providerDisplayName")
+    integration_status: str = Field(..., alias="integrationStatus")
+    booking_mode: Literal["view_all", "selected_vehicle"] = Field(..., alias="bookingMode")
+    booking_url: str = Field(..., alias="bookingUrl")
+    fallback_url: str = Field(..., alias="fallbackUrl")
     links: BookingFallbackLinksSchema
     passes_pickup_and_destination: bool = Field(..., alias="passesPickupAndDestination")
+    pickup_transfer_supported: bool = Field(..., alias="pickupTransferSupported")
+    destination_transfer_supported: bool = Field(..., alias="destinationTransferSupported")
+    vehicle_selection_supported: bool = Field(..., alias="vehicleSelectionSupported")
     quote_fresh: bool = Field(..., alias="quoteFresh")
+    quote_status: Literal["VALID", "EXPIRED", "NOT_APPLICABLE"] = Field(..., alias="quoteStatus")
+    user_message: str = Field(..., alias="userMessage")
     disclaimer: str
+    transferred_fields: list[str] = Field(default_factory=list, alias="transferredFields")
+    missing_fields: list[str] = Field(default_factory=list, alias="missingFields")
     recorded_at: datetime = Field(..., alias="recordedAt")
 
     model_config = {"populate_by_name": True}

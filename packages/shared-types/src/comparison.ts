@@ -25,6 +25,7 @@ export interface FareQuote {
   expiresAt: string | null;
   bookingLinkAvailable: boolean;
   supportsRouteDeepLink: boolean;
+  providerProductId?: string | null;
   notes?: string;
 }
 

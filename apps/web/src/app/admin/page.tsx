@@ -6,6 +6,7 @@ import { Activity, ShieldAlert, TrendingUp, Users } from 'lucide-react';
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
 import { ComparisonSkeleton, ErrorState } from '@/components/States';
+import { ProviderLogo } from '@/components/ProviderLogo';
 import { ridewiseApi } from '@/lib/api';
 import { useAuthStore } from '@/store/auth-store';
 
@@ -16,6 +17,12 @@ export default function AdminDashboardPage() {
   const overviewQuery = useQuery({
     queryKey: ['admin-overview'],
     queryFn: () => ridewiseApi.getAdminOverview(),
+    enabled: isAdmin,
+  });
+
+  const capabilitiesQuery = useQuery({
+    queryKey: ['admin-provider-capabilities'],
+    queryFn: () => ridewiseApi.getProviderCapabilities(),
     enabled: isAdmin,
   });
 
@@ -99,6 +106,27 @@ export default function AdminDashboardPage() {
                     </li>
                   ))}
                 </ul>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="text-sm font-bold">Provider Integration &amp; Journey Transfer Dashboard</h2>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                {(capabilitiesQuery.data?.providers ?? []).map((cap) => (
+                  <div
+                    key={cap.providerName}
+                    className="rounded-xl border border-slate-200 p-3.5 text-xs dark:border-slate-800"
+                  >
+                    <ProviderLogo provider={cap.providerName} size="sm" />
+                    <p className="mt-2 font-mono text-[11px] font-bold text-brand-purple dark:text-purple-300">
+                      {cap.integrationStatus}
+                    </p>
+                    <p className="mt-1 text-slate-600 dark:text-slate-400">
+                      Pickup prefill: <strong>{cap.supportsPickupPrefill ? 'Yes' : 'No'}</strong> · Drop prefill:{' '}
+                      <strong>{cap.supportsDestinationPrefill ? 'Yes' : 'No'}</strong>
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
 

@@ -82,9 +82,11 @@ class UberAdapter(BaseConfigurableProviderAdapter):
                 "action": "setPickup",
                 "pickup[latitude]": f"{pickup.coordinates.latitude:.6f}",
                 "pickup[longitude]": f"{pickup.coordinates.longitude:.6f}",
+                "pickup[nickname]": pickup.label,
                 "pickup[formatted_address]": pickup.address,
                 "dropoff[latitude]": f"{destination.coordinates.latitude:.6f}",
                 "dropoff[longitude]": f"{destination.coordinates.longitude:.6f}",
+                "dropoff[nickname]": destination.label,
                 "dropoff[formatted_address]": destination.address,
             }
         )

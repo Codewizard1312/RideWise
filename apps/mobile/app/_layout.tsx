@@ -1,10 +1,22 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+import { useMobileStore } from '../src/store/mobile-store';
 
 export default function RootLayout() {
   const [queryClient] = useState(() => new QueryClient());
+  const markAppResumed = useMobileStore((s) => s.markAppResumed);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        markAppResumed(new Date().toISOString());
+      }
+    });
+    return () => subscription.remove();
+  }, [markAppResumed]);
 
   return (
     <QueryClientProvider client={queryClient}>

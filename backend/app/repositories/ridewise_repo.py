@@ -453,6 +453,9 @@ class RideWiseRepository:
             ),
         )
 
+    async def get_search_by_id(self, search_id: str) -> RideSearchModel | None:
+        return await self.session.get(RideSearchModel, search_id)
+
     async def get_quote_by_id(self, search_id: str, quote_id: str) -> ProviderQuoteModel | None:
         result = await self.session.execute(
             select(ProviderQuoteModel).where(

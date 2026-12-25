@@ -1,55 +1,61 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import type { ImageSourcePropType } from 'react-native';
 import type { ProviderId } from '@ridewise/shared-types';
 
+const PROVIDER_IMAGES: Record<ProviderId, ImageSourcePropType> = {
+  uber: require('../../assets/providers/uber.png'),
+  ola: require('../../assets/providers/ola.png'),
+  rapido: require('../../assets/providers/rapido.png'),
+};
+
+const PROVIDER_ALT: Record<ProviderId, string> = {
+  uber: 'Uber official logo',
+  ola: 'Ola official logo',
+  rapido: 'Rapido official logo',
+};
+
 export function ProviderBadge({ provider }: { provider: ProviderId }) {
-  if (provider === 'uber') {
-    return (
-      <View style={[styles.tile, styles.uberTile]}>
-        <Text style={styles.uberText}>Uber</Text>
-      </View>
-    );
-  }
-  if (provider === 'ola') {
-    return (
-      <View style={[styles.tile, styles.olaTile]}>
-        <View style={styles.olaOuter}>
-          <View style={styles.olaInner} />
-        </View>
-      </View>
-    );
-  }
+  const isRapido = provider === 'rapido';
   return (
-    <View style={[styles.tile, styles.rapidoTile]}>
-      <Text style={styles.rapidoText}>R</Text>
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={PROVIDER_ALT[provider]}
+      style={[styles.tile, isRapido ? styles.rapidoTile : styles.lightTile]}
+    >
+      <Image
+        source={PROVIDER_IMAGES[provider]}
+        resizeMode="contain"
+        style={isRapido ? styles.rapidoImage : styles.wordmarkImage}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   tile: {
-    width: 36,
     height: 36,
+    minWidth: 58,
+    paddingHorizontal: 8,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
   },
-  uberTile: { backgroundColor: '#0A0A0A' },
-  uberText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
-  olaTile: { backgroundColor: '#0F172A' },
-  olaOuter: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: '#A3E635',
-    alignItems: 'center',
-    justifyContent: 'center',
+  lightTile: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E2E8F0',
   },
-  olaInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#0F172A',
+  rapidoTile: {
+    backgroundColor: '#FEF9C3',
+    borderColor: '#FDE047',
   },
-  rapidoTile: { backgroundColor: '#FACC15' },
-  rapidoText: { color: '#111827', fontSize: 16, fontWeight: '900' },
+  wordmarkImage: {
+    width: 44,
+    height: 20,
+  },
+  rapidoImage: {
+    width: 60,
+    height: 26,
+  },
 });

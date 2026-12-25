@@ -7,6 +7,7 @@ import type {
   BookingRedirectResponse,
   HealthResponse,
   LocationPoint,
+  ProviderCapability,
   ProviderInfo,
   ProviderStatusSummary,
   RideComparisonRequest,
@@ -185,6 +186,12 @@ export class RideWiseApiClient {
   getProvidersStatus(): Promise<{ providers: ProviderStatusSummary[] }> {
     return this.request<{ providers: ProviderStatusSummary[] }>(
       '/providers/status',
+    );
+  }
+
+  getProviderCapabilities(): Promise<{ providers: ProviderCapability[] }> {
+    return this.request<{ providers: ProviderCapability[] }>(
+      '/providers/capabilities',
     );
   }
 

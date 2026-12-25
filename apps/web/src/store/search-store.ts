@@ -2,7 +2,11 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type {
   BookingRedirectResponse,
+  FareQuote,
+  JourneyContext,
   LocationPoint,
+  ProviderCapability,
+  ProviderId,
   RideCategory,
   RideComparisonResponse,
 } from '@ridewise/shared-types';
@@ -15,13 +19,42 @@ export interface LocalRecentSearch {
   createdAt: string;
 }
 
+export function buildJourneyContextFromComparison(
+  comparison: RideComparisonResponse,
+  quote?: FareQuote | null,
+): JourneyContext {
+  return {
+    journeyId: comparison.searchId,
+    pickupName: comparison.pickup.label,
+    pickupFullAddress: comparison.pickup.address,
+    pickupLatitude: comparison.pickup.coordinates.latitude,
+    pickupLongitude: comparison.pickup.coordinates.longitude,
+    pickupPlaceId: comparison.pickup.placeId ?? null,
+    destinationName: comparison.destination.label,
+    destinationFullAddress: comparison.destination.address,
+    destinationLatitude: comparison.destination.coordinates.latitude,
+    destinationLongitude: comparison.destination.coordinates.longitude,
+    destinationPlaceId: comparison.destination.placeId ?? null,
+    distanceKm: comparison.route.distanceKm,
+    durationMinutes: comparison.route.durationMinutes,
+    selectedProvider: quote?.provider ?? null,
+    selectedVehicleCategory: quote?.category ?? null,
+    providerProductId: quote?.providerProductId ?? null,
+    quoteId: quote?.quoteId ?? null,
+    quoteExpiry: quote?.expiresAt ?? null,
+    createdAt: comparison.createdAt,
+  };
+}
+
 interface SearchState {
   pickup: LocationPoint | null;
   destination: LocationPoint | null;
   selectedCategories: RideCategory[];
   includeDemoQuotes: boolean;
   lastComparison: RideComparisonResponse | null;
+  activeJourney: JourneyContext | null;
   lastRedirect: BookingRedirectResponse | null;
+  providerCapabilities: Record<ProviderId, ProviderCapability> | null;
   recentSearches: LocalRecentSearch[];
   setPickup: (point: LocationPoint | null) => void;
   setDestination: (point: LocationPoint | null) => void;
@@ -30,7 +63,9 @@ interface SearchState {
   setSelectedCategories: (categories: RideCategory[]) => void;
   setIncludeDemoQuotes: (include: boolean) => void;
   setLastComparison: (comparison: RideComparisonResponse) => void;
+  setActiveJourneySelection: (quote: FareQuote | null) => void;
   setLastRedirect: (redirect: BookingRedirectResponse) => void;
+  setProviderCapabilities: (caps: ProviderCapability[]) => void;
 }
 
 export const useSearchStore = create<SearchState>()(
@@ -53,7 +88,9 @@ export const useSearchStore = create<SearchState>()(
       selectedCategories: ['bike', 'auto', 'mini'],
       includeDemoQuotes: true,
       lastComparison: null,
+      activeJourney: null,
       lastRedirect: null,
+      providerCapabilities: null,
       recentSearches: [],
       setPickup: (pickup) => set({ pickup }),
       setDestination: (destination) => set({ destination }),
@@ -84,11 +121,46 @@ export const useSearchStore = create<SearchState>()(
           (r) => r.searchId !== comparison.searchId,
         );
         set({
+          pickup: comparison.pickup,
+          destination: comparison.destination,
           lastComparison: comparison,
+          activeJourney: buildJourneyContextFromComparison(comparison),
           recentSearches: [entry, ...deduped].slice(0, 8),
         });
       },
+      setActiveJourneySelection: (quote) => {
+        const comp = get().lastComparison;
+        if (comp) {
+          set({
+            activeJourney: buildJourneyContextFromComparison(comp, quote),
+          });
+          return;
+        }
+        const cur = get().activeJourney;
+        if (cur) {
+          set({
+            activeJourney: {
+              ...cur,
+              selectedProvider: quote?.provider ?? null,
+              selectedVehicleCategory: quote?.category ?? null,
+              providerProductId: quote?.providerProductId ?? null,
+              quoteId: quote?.quoteId ?? null,
+              quoteExpiry: quote?.expiresAt ?? null,
+            },
+          });
+        }
+      },
       setLastRedirect: (lastRedirect) => set({ lastRedirect }),
+      setProviderCapabilities: (caps) => {
+        const mapped = caps.reduce(
+          (acc, item) => {
+            acc[item.providerName] = item;
+            return acc;
+          },
+          {} as Record<ProviderId, ProviderCapability>,
+        );
+        set({ providerCapabilities: mapped });
+      },
     }),
     {
       name: 'ridewise-search',

@@ -7,10 +7,18 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowUpDown,
+  CheckCircle2,
+  Layers,
   Sparkles,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import type { FareQuote, RideCategory } from '@ridewise/shared-types';
+import { useEffect, useMemo, useState } from 'react';
+import type {
+  BookingMode,
+  FareQuote,
+  ProviderCapability,
+  ProviderId,
+  RideCategory,
+} from '@ridewise/shared-types';
 import { ComparisonCard } from '@/components/ComparisonCard';
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
@@ -18,6 +26,7 @@ import { ProviderLogo } from '@/components/ProviderLogo';
 import { RouteMapPreview } from '@/components/RouteMapPreview';
 import { ComparisonSkeleton, EmptyState, ErrorState } from '@/components/States';
 import { ridewiseApi } from '@/lib/api';
+import { getProviderUiActions } from '@/lib/booking-handoff';
 import { CATEGORY_META, formatInr } from '@/lib/constants';
 import { useSearchStore } from '@/store/search-store';
 
@@ -26,7 +35,14 @@ export default function ComparisonResultsPage() {
   const router = useRouter();
   const searchId = params.searchId;
 
-  const { lastComparison, setLastRedirect } = useSearchStore();
+  const {
+    lastComparison,
+    providerCapabilities,
+    setLastComparison,
+    setActiveJourneySelection,
+    setLastRedirect,
+    setProviderCapabilities,
+  } = useSearchStore();
   const [selectedCategory, setSelectedCategory] = useState<RideCategory | null>(null);
   const [sortBy, setSortBy] = useState<'fare' | 'eta'>('fare');
   const [bookingBusy, setBookingBusy] = useState(false);
@@ -38,6 +54,34 @@ export default function ComparisonResultsPage() {
     initialData:
       lastComparison?.searchId === searchId ? lastComparison : undefined,
   });
+
+  const capQuery = useQuery({
+    queryKey: ['provider-capabilities'],
+    queryFn: () => ridewiseApi.getProviderCapabilities(),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  useEffect(() => {
+    if (query.data) {
+      setLastComparison(query.data);
+    }
+  }, [query.data, setLastComparison]);
+
+  useEffect(() => {
+    if (capQuery.data?.providers) {
+      setProviderCapabilities(capQuery.data.providers);
+    }
+  }, [capQuery.data, setProviderCapabilities]);
+
+  const capabilityMap = useMemo(() => {
+    const map: Partial<Record<ProviderId, ProviderCapability>> = {
+      ...(providerCapabilities ?? {}),
+    };
+    for (const item of capQuery.data?.providers ?? []) {
+      map[item.providerName] = item;
+    }
+    return map;
+  }, [providerCapabilities, capQuery.data]);
 
   const activeGroup = useMemo(() => {
     const groups = query.data?.groups ?? [];
@@ -62,18 +106,28 @@ export default function ComparisonResultsPage() {
     return copy;
   }, [activeGroup, sortBy]);
 
-  const handleBookNow = async (quote: FareQuote) => {
+  const handleBookNow = async (
+    quote: FareQuote,
+    bookingMode: BookingMode = 'selected_vehicle',
+  ) => {
     if (!query.data) return;
     setBookingBusy(true);
     setBookingError(null);
+    setActiveJourneySelection(quote);
     try {
       const redirect = await ridewiseApi.createBookingRedirect({
+        journeyId: query.data.searchId,
         searchId: query.data.searchId,
         quoteId: quote.quoteId,
         provider: quote.provider,
+        bookingMode,
+        vehicleCategory: quote.category,
         category: quote.category,
+        productId: quote.providerProductId ?? undefined,
         pickup: query.data.pickup,
         destination: query.data.destination,
+        distanceKm: query.data.route.distanceKm,
+        durationMinutes: query.data.route.durationMinutes,
         platform: 'web',
       });
       setLastRedirect(redirect);
@@ -81,6 +135,33 @@ export default function ComparisonResultsPage() {
     } catch (err) {
       setBookingError(
         err instanceof Error ? err.message : 'Unable to generate provider redirect.',
+      );
+    } finally {
+      setBookingBusy(false);
+    }
+  };
+
+  const handleOpenAllVehicles = async (provider: ProviderId) => {
+    if (!query.data) return;
+    setBookingBusy(true);
+    setBookingError(null);
+    try {
+      const redirect = await ridewiseApi.createBookingRedirect({
+        journeyId: query.data.searchId,
+        searchId: query.data.searchId,
+        provider,
+        bookingMode: 'view_all',
+        pickup: query.data.pickup,
+        destination: query.data.destination,
+        distanceKm: query.data.route.distanceKm,
+        durationMinutes: query.data.route.durationMinutes,
+        platform: 'web',
+      });
+      setLastRedirect(redirect);
+      router.push('/booking');
+    } catch (err) {
+      setBookingError(
+        err instanceof Error ? err.message : 'Unable to open provider view-all flow.',
       );
     } finally {
       setBookingBusy(false);
@@ -204,6 +285,7 @@ export default function ComparisonResultsPage() {
                         isCheapest={quote.quoteId === activeGroup?.cheapestQuoteId}
                         onBookNow={handleBookNow}
                         bookingBusy={bookingBusy}
+                        capability={capabilityMap[quote.provider] ?? null}
                       />
                     ))}
                   </div>
@@ -224,20 +306,56 @@ export default function ComparisonResultsPage() {
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Provider Integration Status
+                    Provider Journey Transfer Capabilities
                   </h2>
-                  <ul className="mt-3 space-y-2.5 text-xs">
-                    {query.data.providerStatuses.map((p) => (
-                      <li
-                        key={p.provider}
-                        className="flex items-center justify-between border-b border-slate-100 pb-2.5 last:border-none last:pb-0 dark:border-slate-800"
-                      >
-                        <ProviderLogo provider={p.provider} size="sm" />
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] dark:bg-slate-800">
-                          {p.integrationStatus}
-                        </span>
-                      </li>
-                    ))}
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Truthful deep-link support for pickup & destination handoff.
+                  </p>
+                  <ul className="mt-3 space-y-3 text-xs">
+                    {query.data.providerStatuses.map((p) => {
+                      const cap = capabilityMap[p.provider] ?? null;
+                      const actions = getProviderUiActions(p.provider, cap);
+                      const fullTransfer =
+                        cap?.integrationStatus === 'FULL_JOURNEY_TRANSFER' ||
+                        actions.supportsDirectTransfer;
+
+                      return (
+                        <li
+                          key={p.provider}
+                          className="space-y-2 border-b border-slate-100 pb-3 last:border-none last:pb-0 dark:border-slate-800"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <ProviderLogo provider={p.provider} size="sm" />
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                                fullTransfer
+                                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                              }`}
+                            >
+                              {fullTransfer && <CheckCircle2 className="h-3 w-3" />}
+                              {cap?.integrationStatus ?? p.integrationStatus}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {fullTransfer
+                                ? 'Pickup + destination prefilled automatically'
+                                : 'Manual entry or partner API required'}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={bookingBusy}
+                              onClick={() => handleOpenAllVehicles(p.provider)}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-brand-purple hover:bg-slate-50 dark:border-slate-700 dark:text-purple-300 dark:hover:bg-slate-800"
+                            >
+                              <Layers className="h-3 w-3" />
+                              {fullTransfer ? 'View All Rides' : `Open ${p.displayName}`}
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               </div>

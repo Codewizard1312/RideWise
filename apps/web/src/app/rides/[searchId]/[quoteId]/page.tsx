@@ -10,13 +10,14 @@ import { Navbar } from '@/components/Navbar';
 import { ProviderLogo } from '@/components/ProviderLogo';
 import { ComparisonSkeleton, ErrorState } from '@/components/States';
 import { ridewiseApi } from '@/lib/api';
+import { getProviderUiActions } from '@/lib/booking-handoff';
 import { CATEGORY_META, formatInr } from '@/lib/constants';
 import { useSearchStore } from '@/store/search-store';
 
 export default function RideDetailsPage() {
   const params = useParams<{ searchId: string; quoteId: string }>();
   const router = useRouter();
-  const { lastComparison, setLastRedirect } = useSearchStore();
+  const { lastComparison, providerCapabilities, setActiveJourneySelection, setLastRedirect } = useSearchStore();
   const [busy, setBusy] = useState(false);
 
   const query = useQuery({
@@ -34,17 +35,24 @@ export default function RideDetailsPage() {
     return null;
   }, [query.data, params.quoteId]);
 
-  const handleBook = async () => {
+  const handleBook = async (bookingMode: 'selected_vehicle' | 'view_all' = 'selected_vehicle') => {
     if (!query.data || !quote) return;
     setBusy(true);
+    setActiveJourneySelection(quote);
     try {
       const redirect = await ridewiseApi.createBookingRedirect({
+        journeyId: query.data.searchId,
         searchId: query.data.searchId,
         quoteId: quote.quoteId,
         provider: quote.provider,
+        bookingMode,
+        vehicleCategory: quote.category,
         category: quote.category,
+        productId: quote.providerProductId ?? undefined,
         pickup: query.data.pickup,
         destination: query.data.destination,
+        distanceKm: query.data.route.distanceKm,
+        durationMinutes: query.data.route.durationMinutes,
         platform: 'web',
       });
       setLastRedirect(redirect);
@@ -169,15 +177,36 @@ export default function RideDetailsPage() {
                 </span>
               </div>
 
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleBook}
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-green py-3.5 text-sm font-bold text-white hover:bg-emerald-600 disabled:opacity-60"
-              >
-                Continue to {quote.providerDisplayName}
-                <ArrowUpRight className="h-4 w-4" />
-              </button>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                {(() => {
+                  const cap = providerCapabilities?.[quote.provider] ?? null;
+                  const actions = getProviderUiActions(quote.provider, cap);
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleBook('selected_vehicle')}
+                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-green py-3.5 text-sm font-bold text-white hover:bg-emerald-600 disabled:opacity-60"
+                      >
+                        {actions.primaryLabel}
+                        <ArrowUpRight className="h-4 w-4" />
+                      </button>
+                      {actions.secondaryLabel && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleBook('view_all')}
+                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white py-3.5 text-sm font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                        >
+                          {actions.secondaryLabel} in {quote.providerDisplayName}
+                          <ArrowUpRight className="h-4 w-4" />
+                        </button>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
             </div>
           )}
         </div>
